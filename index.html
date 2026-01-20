@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Author Royalty Dashboard</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 40px; background-color: #f8f8f8; }
+    h1 { color: #333; }
+    input { padding: 8px; width: 250px; margin-right: 10px; }
+    button { padding: 8px 12px; cursor: pointer; }
+    .result { margin-top: 20px; padding: 20px; background-color: #fff; border-radius: 8px; box-shadow: 0 0 5px rgba(0,0,0,0.1); }
+    .error { color: red; font-weight: bold; }
+    p { margin: 6px 0; }
+  </style>
+</head>
+<body>
+  <h1>Author Royalty Dashboard</h1>
+  <p>Enter your ISBN to view your royalty report:</p>
+  <input type="text" id="isbnInput" placeholder="Enter ISBN">
+  <button onclick="checkISBN()">Submit</button>
+
+  <div id="result" class="result" style="display:none;"></div>
+
+  <script>
+    const webAppURL = "https://script.google.com/macros/s/AKfycbzHk5fX_72zJqFsLJUymul-FOAeooPbxduPs3VlK7uc1SEHBbY9MzkUNuzo45p4wHV5/exec"; // Replace with your deployed Google Apps Script URL
+
+    function checkISBN() {
+      const isbn = document.getElementById("isbnInput").value.trim();
+      const resultDiv = document.getElementById("result");
+
+      if (!isbn) {
+        resultDiv.style.display = "block";
+        resultDiv.innerHTML = '<p class="error">Please enter an ISBN.</p>';
+        return;
+      }
+
+      fetch(`${webAppURL}?isbn=${isbn}`)
+        .then(response => response.json())
+        .then(data => {
+          resultDiv.style.display = "block";
+          if (data.error) {
+            resultDiv.innerHTML = `<p class="error">${data.error}</p>`;
+          } else {
+            resultDiv.innerHTML = `
+              <p><strong>Title:</strong> ${data.title}</p>
+              <p><strong>Format:</strong> ${data.format}</p>
+              <p><strong>Year:</strong> ${data.year}</p>
+              <p><strong>Quarter:</strong> ${data.quarter}</p>
+              <p><strong>Units Sold:</strong> ${data.unitsSold}</p>
+              <p><strong>Total Revenue:</strong> ${data.totalRevenue}</p>
+              <p><strong>Pending Royalties:</strong> ${data.pendingRoyalties}</p>
+            `;
+          }
+        })
+        .catch(error => {
+          resultDiv.style.display = "block";
+          resultDiv.innerHTML = `<p class="error">Error fetching data. Please try again later.</p>`;
+          console.error(error);
+        });
+    }
+  </script>
+</body>
+</html>
