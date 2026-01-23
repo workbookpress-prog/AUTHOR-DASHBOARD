@@ -14,10 +14,12 @@
     th, td { text-align: center; padding: 8px; border-bottom: 1px solid #ddd; }
     th { background-color: #f2f2f2; }
     .year-column { background-color: #e6f7ff; } /* Highlight year columns */
+    .currency { color: green; font-weight: bold; }
+    .pending { color: red; font-weight: bold; }
   </style>
 </head>
 <body>
-  <h1>Author Royaltyies</h1>
+  <h1>Royalties-Workbook Press</h1>
   <p>Enter your ISBN to view your royalty report:</p>
   <input type="text" id="isbnInput" placeholder="Enter ISBN">
   <button onclick="checkISBN()">Submit</button>
@@ -26,9 +28,17 @@
   <button id="downloadBtn" style="display:none;" onclick="downloadExcel()">Download Excel</button>
 
   <script>
-  const webAppURL = "https://script.google.com/macros/s/AKfycbwKARZ9kgmQS_0QYmAQdrYpfT6C86KTsktv1J65W6iKZTrpGbBFeuqW4npqO7GCaK5Nkw/exec";
+    const webAppURL = "https://script.google.com/macros/s/AKfycbwbE10pA3RSwbQwZiZqovKznd0nNzDCfkB4seZsjd7ppPVC3ydUqXVKQhtlz8wY8SSW/exec";
+
     const yearColumns = ["2020","2021","2022","2023","2024","2025","2026","2027"];
+    const currencyColumns = ["Revenue", "Pending Royalties"];
+    const pendingColumn = "Pending Royalties";
     let currentData = null;
+
+    function formatCurrency(value) {
+      if (isNaN(value)) return value;
+      return '$' + Number(value).toLocaleString();
+    }
 
     function checkISBN() {
       const isbn = document.getElementById("isbnInput").value.trim();
@@ -44,7 +54,9 @@
         return;
       }
 
-      fetch(`${webAppURL}?isbn=${isbn}`)
+      const isbnParam = isbn.replace(/-/g,"");
+
+      fetch(`${webAppURL}?isbn=${isbnParam}`)
         .then(response => response.json())
         .then(data => {
           if (data.error) {
@@ -58,8 +70,12 @@
             }
             table += '</tr></thead><tbody><tr>';
             for (let key in data) {
-              let tdClass = yearColumns.includes(key) ? 'class="year-column"' : '';
-              table += `<td ${tdClass}>${data[key]}</td>`;
+              let tdClass = '';
+              if (yearColumns.includes(key) || currencyColumns.includes(key)) tdClass = 'class="currency"';
+              if (key === pendingColumn) tdClass = 'class="pending"';
+              let cellValue = data[key];
+              if (currencyColumns.includes(key) && !isNaN(cellValue)) cellValue = formatCurrency(cellValue);
+              table += `<td ${tdClass}>${cellValue}</td>`;
             }
             table += '</tr></tbody></table>';
             resultDiv.innerHTML = table;
@@ -67,8 +83,8 @@
           }
         })
         .catch(error => {
-          resultDiv.innerHTML = `<p class="error">Error fetching data. Please try again later.</p>`;
           console.error(error);
+          resultDiv.innerHTML = `<p class="error">Error fetching data. Please try again later.</p>`;
         });
     }
 
@@ -91,10 +107,3 @@
   </script>
 </body>
 </html>
-
-
-
-
-
-
-
