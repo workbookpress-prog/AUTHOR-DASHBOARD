@@ -2,15 +2,18 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>Royalties-Workbook Press</title>
+  <title>Author Royalty Dashboard</title>
   <style>
     body { font-family: Arial, sans-serif; margin: 40px; background-color: #f8f8f8; }
     h1 { color: #333; }
     input { padding: 8px; width: 250px; margin-right: 10px; }
-    button { padding: 8px 12px; cursor: pointer; }
-    .result { margin-top: 20px; padding: 20px; background-color: #fff; border-radius: 8px; box-shadow: 0 0 5px rgba(0,0,0,0.1); }
+    button { padding: 8px 12px; cursor: pointer; margin-top: 10px; }
+    .result { margin-top: 20px; padding: 20px; background-color: #fff; border-radius: 8px; box-shadow: 0 0 10px rgba(0,0,0,0.1); }
     .error { color: red; font-weight: bold; }
-    p { margin: 6px 0; }
+    table { border-collapse: collapse; width: 100%; }
+    th, td { text-align: center; padding: 8px; border-bottom: 1px solid #ddd; }
+    th { background-color: #f2f2f2; }
+    .year-column { background-color: #e6f7ff; } /* Highlight year columns */
   </style>
 </head>
 <body>
@@ -20,16 +23,23 @@
   <button onclick="checkISBN()">Submit</button>
 
   <div id="result" class="result" style="display:none;"></div>
+  <button id="downloadBtn" style="display:none;" onclick="downloadExcel()">Download Excel</button>
 
   <script>
-    const webAppURL = "https://script.google.com/macros/s/AKfycbzHk5fX_72zJqFsLJUymul-FOAeooPbxduPs3VlK7uc1SEHBbY9MzkUNuzo45p4wHV5/exec"; // Replace with your deployed Google Apps Script URL
+    const webAppURL = "YOUR_WEB_APP_URL"; // Replace with your deployed Apps Script web app URL
+    const yearColumns = ["2020","2021","2022","2023","2024","2025","2026","2027"];
+    let currentData = null;
 
     function checkISBN() {
       const isbn = document.getElementById("isbnInput").value.trim();
       const resultDiv = document.getElementById("result");
+      const downloadBtn = document.getElementById("downloadBtn");
+      resultDiv.innerHTML = '';
+      resultDiv.style.display = "block";
+      downloadBtn.style.display = "none";
+      currentData = null;
 
       if (!isbn) {
-        resultDiv.style.display = "block";
         resultDiv.innerHTML = '<p class="error">Please enter an ISBN.</p>';
         return;
       }
@@ -37,28 +47,47 @@
       fetch(`${webAppURL}?isbn=${isbn}`)
         .then(response => response.json())
         .then(data => {
-          resultDiv.style.display = "block";
           if (data.error) {
             resultDiv.innerHTML = `<p class="error">${data.error}</p>`;
           } else {
-            resultDiv.innerHTML = `
-              <p><strong>Title:</strong> ${data.title}</p>
-              <p><strong>Format:</strong> ${data.format}</p>
-              <p><strong>Year:</strong> ${data.year}</p>
-              <p><strong>Quarter:</strong> ${data.quarter}</p>
-              <p><strong>Units Sold:</strong> ${data.unitsSold}</p>
-              <p><strong>Total Revenue:</strong> ${data.totalRevenue}</p>
-              <p><strong>Pending Royalties:</strong> ${data.pendingRoyalties}</p>
-            `;
+            currentData = data;
+            let table = '<table><thead><tr>';
+            for (let key in data) {
+              let thClass = yearColumns.includes(key) ? 'class="year-column"' : '';
+              table += `<th ${thClass}>${key}</th>`;
+            }
+            table += '</tr></thead><tbody><tr>';
+            for (let key in data) {
+              let tdClass = yearColumns.includes(key) ? 'class="year-column"' : '';
+              table += `<td ${tdClass}>${data[key]}</td>`;
+            }
+            table += '</tr></tbody></table>';
+            resultDiv.innerHTML = table;
+            downloadBtn.style.display = "inline-block";
           }
         })
         .catch(error => {
-          resultDiv.style.display = "block";
           resultDiv.innerHTML = `<p class="error">Error fetching data. Please try again later.</p>`;
           console.error(error);
         });
     }
+
+    function downloadExcel() {
+      if (!currentData) return;
+      let csv = '';
+      const headers = Object.keys(currentData);
+      csv += headers.join(',') + '\r\n';
+      csv += headers.map(h => `"${currentData[h]}"`).join(',') + '\r\n';
+      const blob = new Blob([csv], { type: 'text/csv' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${currentData.ISBN || 'royalty_report'}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
   </script>
 </body>
 </html>
-
